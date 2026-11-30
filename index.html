@@ -454,6 +454,22 @@ a:hover{color:var(--pink)}
   .sb .note,.sb .clock{display:none}
 }
 @media (prefers-reduced-motion:reduce){.tab,.tab svg{transition:none}}
+/* desktop scale-up (2026-11-30): nav, footer and the time-remap panel ~15% larger */
+@media (min-width:721px){
+.tb{min-height:54px}
+.tab{font-size:16px;padding:0 24px;gap:10px}.tab svg{width:17px;height:17px}
+.tb-r{font-size:16px;padding:0 22px}.tb-r svg{width:16px;height:16px}
+.sb{font-size:15px;padding:11px 22px;gap:16px}.sb .mono{font-size:12.5px}.sb .r{gap:16px}
+.ga-panel{width:min(480px,calc(100% - 24px));font-size:13.5px}
+.ga-ph{padding:8px 9px 8px 12px}.ga-mono{font-size:12px}
+.ga-g{height:160px}.ga-strip{height:22px;margin:0 12px}.ga-hint{margin:5px 12px 0}
+.ga-row{padding:9px 12px 10px;gap:9px 12px}
+.ga-ib{width:30px;height:28px}.ga-ib svg{width:16px;height:16px}
+.ga-r input{width:96px}
+.ga-row .seg button{padding:4px 10px;font-size:13px}
+.ga-panel.min .ga-row{padding:7px 9px}
+.ga-g text{font-size:10.5px}
+}
 /* projects grid (2026-11-29): two even columns on desktop, one on phones */
 #vProjects .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 #vProjects .grid>.card:nth-child(2n){border-right:0}
