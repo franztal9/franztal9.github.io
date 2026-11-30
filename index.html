@@ -497,7 +497,7 @@ body.one .rm.open{max-height:none}
 body.one .rm:not(.open)::after{content:"";position:absolute;left:0;right:0;bottom:0;height:140px;background:linear-gradient(rgba(255,255,255,0),var(--win) 85%);pointer-events:none}
 body.one .rm-btn{display:block;margin:0 auto 22px;padding:9px 18px;border:.5px solid var(--line);border-radius:20px;background:#fff;font-size:14px;font-weight:500;color:var(--ink)}
 body.one .rm-btn:hover{color:var(--pink)}
-@media (max-width:720px){.ga-show,#ga-hide{display:none!important}}
+.ga-show,#ga-hide{display:none!important} /* 2026-11-30: the speed graph is only ever the minimised bar (no large view) */
 </style>
 
 <div class="app">
@@ -1066,7 +1066,7 @@ changed();
     const mv=ev=>{pn.style.left=clamp(ev.clientX-hr.left-dx,0,hr.width-pr.width)+'px';pn.style.top=clamp(ev.clientY-hr.top-dy,0,hr.height-pr.height)+'px';pn.style.right=pn.style.bottom='auto'};
     const up=()=>{pn.classList.remove('drag');removeEventListener('pointermove',mv);removeEventListener('pointerup',up)};addEventListener('pointermove',mv);addEventListener('pointerup',up)});
   pn.classList.add('min'); /* starts minimised everywhere (phones only ever get the small bar) */
-  /* ---------- demo (desktop, once per page load): the cursor clicks the minimised bar open, then an enlarged orange cursor drags the out handle, then the in
+  /* ---------- demo (desktop, every page load): on the minimised bar the cursor tries Easy ease and Snap, then Linear, then an enlarged orange cursor drags the out handle, then the in
      handle, lets the horse run on that curve for a moment, clicks Linear, then drags Playback to slow motion, to 2× and back to 1×.
      Any real input stops it and restores Linear at 1×. */
   const cur=document.createElement('div');cur.className='ga-cur';cur.setAttribute('aria-hidden','true');
@@ -1092,14 +1092,13 @@ changed();
     if(demoDone||demoOn||!run||MOB.matches||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
     if(LS.length!==M||(document.fonts&&document.fonts.status!=='loaded'&&tries<14)){if(tries<60)setTimeout(()=>demo(tries+1),300);return} /* waits up to ~18 s for the horse */
     demoDone=true;demoOn=true; /* once per page load (so every load and reload) */['pointerdown','wheel','keydown'].forEach(t=>addEventListener(t,stopDemo,true));
-    try{const sb=$('#show'),r0=rel(sb);putC(r0.x-140,r0.y-120);cur.classList.add('on');
-      if(pn.classList.contains('min')){await click(sb);changed();await wait(450)} /* open the panel first */
-      let h=hPos(0);await moveTo(h.x,h.y,800);await drag(0,[12,2.8]);await wait(250);
-      h=hPos(1);await moveTo(h.x,h.y,600);await drag(1,[70,.15]);
-      await wait(1300); /* let the horse run on the new curve */
-      await click(gh.querySelector('[data-pr="lin"]'));await wait(350);
+    try{const sb=$('#rate'),r0=rel(sb);putC(r0.x-140,r0.y-120);cur.classList.add('on');
+      /* the bar only: try the presets (the horse eases, then snaps), then the Playback speed, then back to Linear at 1× */
+      await click(gh.querySelector('[data-pr="ease"]'));await wait(1700);
+      await click(gh.querySelector('[data-pr="snap"]'));await wait(1700);
+      await click(gh.querySelector('[data-pr="lin"]'));await wait(300);
       let t=thumb(+rateEl.value);await moveTo(t.x,t.y,650);   /* then the Playback speed: slow motion, fast, back to 1× */
-      await slide(25,900);await wait(900);await slide(200,1000);await wait(700);await slide(100,600);await wait(350);
+      await slide(25,900);await wait(1000);await slide(200,1000);await wait(800);await slide(100,600);await wait(350);
       cur.classList.remove('on');await wait(350)}catch(e){}
     demoOn=false;['pointerdown','wheel','keydown'].forEach(t=>removeEventListener(t,stopDemo,true));cur.classList.remove('on','down')}
   return{start(){if(run)return;run=true;if(!img.src)img.src='media/home/gallop64.jpg';lt=0;raf=requestAnimationFrame(loop);setTimeout(demo,1800)},stop(){stopDemo();run=false;cancelAnimationFrame(raf)}};
