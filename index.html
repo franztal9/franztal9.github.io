@@ -484,6 +484,20 @@ a:hover{color:var(--pink)}
 #vProjects .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 #vProjects .grid>.card:nth-child(2n){border-right:0}
 @media (max-width:720px){#vProjects .grid{grid-template-columns:minmax(0,1fr)}#vProjects .grid>.card{border-right:0}}
+/* phones (2026-11-30): one scrolling page in nav order — Home, Projects, About, CV; a project opens on its own */
+body.one .views{overflow-y:auto;overscroll-behavior:contain}
+body.one .view{position:relative;inset:auto;display:flex}
+body.one .view .body{overflow:visible;flex:none}
+body.one .view+.view{border-top:.5px solid var(--line)}
+body.one #vHome .hm2{flex:none}
+body.one #vProject{min-height:100%}
+.rm-btn{display:none}
+body.one .rm,body.one .view .rm{position:relative;max-height:460px;overflow:hidden}
+body.one .rm.open{max-height:none}
+body.one .rm:not(.open)::after{content:"";position:absolute;left:0;right:0;bottom:0;height:140px;background:linear-gradient(rgba(255,255,255,0),var(--win) 85%);pointer-events:none}
+body.one .rm-btn{display:block;margin:0 auto 22px;padding:9px 18px;border:.5px solid var(--line);border-radius:20px;background:#fff;font-size:14px;font-weight:500;color:var(--ink)}
+body.one .rm-btn:hover{color:var(--pink)}
+@media (max-width:720px){.ga-show,#ga-hide{display:none!important}}
 </style>
 
 <div class="app">
@@ -698,8 +712,26 @@ const close=id=>{$('#'+id).hidden=true;$('#scrim').hidden=true};
 /* tab views + hash routing */
 const VIEWS={home:'vHome',projects:'vProjects',project:'vProject',about:'vAbout',cv:'vCv'};
 let curView='';
+const ONE=matchMedia('(max-width:720px)'),SECS=['home','projects','about','cv'],VW=document.querySelector('.views');let oneY=0,homeIO=null;
+function addRM(el){if(!el||el.dataset.rm)return;el.dataset.rm=1;el.classList.add('rm');const b=document.createElement('button');b.type='button';b.className='rm-btn';b.textContent='Read more';
+  b.onclick=()=>{const o=el.classList.toggle('open');b.textContent=o?'Read less':'Read more';if(!o)el.scrollIntoView({block:'start'})};el.after(b)}
+function oneView(v,push){ /* phones: all four sections on one page; a project replaces them until "All projects" */
+  document.body.classList.add('one');
+  if(v==='project'){if(curView!=='project')oneY=VW.scrollTop;SECS.forEach(k=>$('#'+VIEWS[k]).hidden=true);$('#vProject').hidden=false;VW.scrollTop=0;MG.stop()}
+  else{const back=curView==='project';$('#vProject').hidden=true;SECS.forEach(k=>$('#'+VIEWS[k]).hidden=false);renderProjects();
+    if(!$('#abBody').innerHTML)$('#abBody').innerHTML=ABOUT;addRM($('#abBody .abt')||$('#abBody'));addRM(document.querySelector('#vCv .cv-wrap'));
+    if(!homeIO){homeIO=new IntersectionObserver(es=>{if(!document.body.classList.contains('one'))return;es.forEach(e=>e.isIntersecting&&!$('#vHome').hidden?MG.start():MG.stop())},{root:VW});homeIO.observe($('#vHome'))}
+    if(back&&v==='projects')VW.scrollTop=oneY;else if(push||v!=='home'){const t=$('#'+VIEWS[v]);VW.scrollTo({top:t.offsetTop,behavior:push?'smooth':'auto'})}}
+  document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',String(t.dataset.view===v||(v==='project'&&t.dataset.view==='projects'))));
+  curView=v;
+  if(push){const h=v==='project'?'#p'+(cur+1):(v==='home'?'#':'#'+v);if(location.hash!==h)history.pushState(null,'',h==='#'?location.pathname+location.search:h)}}
+VW.addEventListener('scroll',()=>{if(!document.body.classList.contains('one')||curView==='project')return;cancelAnimationFrame(VW._r);VW._r=requestAnimationFrame(()=>{
+  let a='home';SECS.forEach(k=>{if($('#'+VIEWS[k]).offsetTop<=VW.scrollTop+80)a=k});if(VW.scrollTop+VW.clientHeight>=VW.scrollHeight-4)a='cv'; /* bottom of the page = last section */document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',String(t.dataset.view===a)))})},{passive:true});
+ONE.addEventListener('change',()=>{if(!ONE.matches){document.body.classList.remove('one');setView(curView||'home',false)}else oneView(curView||'home',false)});
 function setView(v,push=true){
   if(!VIEWS[v])v='home';
+  if(ONE.matches)return oneView(v,push);
+  document.body.classList.remove('one');
   for(const [k,id] of Object.entries(VIEWS))$('#'+id).hidden=k!==v;
   document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',String(t.dataset.view===v||(v==='project'&&t.dataset.view==='projects'))));
   if(v==='projects')renderProjects();
@@ -1028,19 +1060,19 @@ changed();
   /* panel: drag it like a window by its title bar, or minimise it to a small bar docked at the bottom */
   const pn=$('#panel');
   $('#hide').onclick=()=>{pn.classList.add('min');pn.style.left=pn.style.top=pn.style.right=pn.style.bottom=''};
-  $('#show').onclick=()=>pn.classList.remove('min');
+  $('#show').onclick=()=>{pn.classList.remove('min');const w=pn.offsetWidth,hr=gh.clientWidth;pn.style.left=Math.max(12,(hr-w)/2)+'px';pn.style.top='auto';pn.style.right='auto';pn.style.bottom='12px'}; /* opens centred, straight above the minimised bar */
   pn.querySelector('.ga-ph').addEventListener('pointerdown',e=>{if(e.target.closest('button')||pn.classList.contains('min'))return;e.preventDefault();
     const hr=gh.getBoundingClientRect(),pr=pn.getBoundingClientRect(),dx=e.clientX-pr.left,dy=e.clientY-pr.top;pn.classList.add('drag');
     const mv=ev=>{pn.style.left=clamp(ev.clientX-hr.left-dx,0,hr.width-pr.width)+'px';pn.style.top=clamp(ev.clientY-hr.top-dy,0,hr.height-pr.height)+'px';pn.style.right=pn.style.bottom='auto'};
     const up=()=>{pn.classList.remove('drag');removeEventListener('pointermove',mv);removeEventListener('pointerup',up)};addEventListener('pointermove',mv);addEventListener('pointerup',up)});
-  if(MOB.matches)pn.classList.add('min');
-  /* ---------- first-visit demo (desktop, once per visit): an enlarged orange cursor drags the out handle, then the in
+  pn.classList.add('min'); /* starts minimised everywhere (phones only ever get the small bar) */
+  /* ---------- demo (desktop, once per page load): the cursor clicks the minimised bar open, then an enlarged orange cursor drags the out handle, then the in
      handle, lets the horse run on that curve for a moment, clicks Linear, then drags Playback to slow motion, to 2× and back to 1×.
      Any real input stops it and restores Linear at 1×. */
   const cur=document.createElement('div');cur.className='ga-cur';cur.setAttribute('aria-hidden','true');
   cur.innerHTML='<svg viewBox="0 0 13 20"><path d="M1 1v15.5l3.8-3.6 2.6 6.1 2.5-1.1-2.5-6h5.2z" fill="#F48020" stroke="#fff" stroke-width="1" stroke-linejoin="round"/></svg>'; /* classic arrow pointer, 2.5× */
   gh.appendChild(cur);
-  let demoOn=false,cx=0,cy=0;
+  let demoOn=false,demoDone=false,cx=0,cy=0;
   const putC=(x,y)=>{cx=x;cy=y;cur.style.transform=`translate(${(x-2.5).toFixed(1)}px,${(y-2.5).toFixed(1)}px)`};
   const rel=el=>{const a=gh.getBoundingClientRect(),b=el.getBoundingClientRect();return{x:b.left-a.left,y:b.top-a.top,w:b.width,h:b.height}};
   const hPos=w=>{const c=B(),r=rel(g);return w===0?{x:r.x+geo.X(c.o),y:r.y+geo.Y(S.v0)}:{x:r.x+geo.X(1-c.i),y:r.y+geo.Y(S.v1)}};
@@ -1053,16 +1085,15 @@ changed();
   const rateEl=$('#rate'),setRate=v=>{rateEl.value=Math.round(v);rateEl.dispatchEvent(new Event('input'))};
   const thumb=v=>{const r=rel(rateEl),mn=+rateEl.min,mx=+rateEl.max,tw0=14;return{x:r.x+tw0/2+(v-mn)/(mx-mn)*(r.w-tw0),y:r.y+r.h/2}};
   const slide=(to,ms=900)=>{const v0=+rateEl.value;cur.classList.add('down');return tw(ms,e=>{const v=v0+(to-v0)*e;setRate(v);const t=thumb(v);putC(t.x,t.y)}).then(()=>cur.classList.remove('down'))};
-  const click=async el=>{const r=rel(el);await moveTo(r.x+r.w*.5,r.y+r.h*.6,700);cur.classList.add('down');await wait(140);el.click();cur.classList.remove('down');await wait(120)};
+  const click=async el=>{const r=rel(el);await moveTo(r.x+r.w*.5,r.y+r.h*.6,700);if(!demoOn)throw 'stop';cur.classList.add('down');await wait(140);el.click();cur.classList.remove('down');await wait(120)};
   function stopDemo(){if(!demoOn)return;demoOn=false;frozen=null;cur.classList.remove('on','down');Object.assign(S,PR.lin);setRate(100);changed();
     ['pointerdown','wheel','keydown'].forEach(t=>removeEventListener(t,stopDemo,true))}
   async function demo(tries=0){
-    let seen=false;try{seen=sessionStorage.getItem('gaDemo')==='1'}catch(e){}
-    if(seen||demoOn||!run||MOB.matches||pn.classList.contains('min')||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-    if(LS.length!==M||!geo){if(tries<20)setTimeout(()=>demo(tries+1),300);return}
-    try{sessionStorage.setItem('gaDemo','1')}catch(e){}
-    demoOn=true;['pointerdown','wheel','keydown'].forEach(t=>addEventListener(t,stopDemo,true));
-    try{const pr=rel(pn);putC(pr.x-70,pr.y+pr.h*.35);cur.classList.add('on');
+    if(demoDone||demoOn||!run||MOB.matches||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    if(LS.length!==M||(document.fonts&&document.fonts.status!=='loaded'&&tries<14)){if(tries<60)setTimeout(()=>demo(tries+1),300);return} /* waits up to ~18 s for the horse */
+    demoDone=true;demoOn=true; /* once per page load (so every load and reload) */['pointerdown','wheel','keydown'].forEach(t=>addEventListener(t,stopDemo,true));
+    try{const sb=$('#show'),r0=rel(sb);putC(r0.x-140,r0.y-120);cur.classList.add('on');
+      if(pn.classList.contains('min')){await click(sb);changed();await wait(450)} /* open the panel first */
       let h=hPos(0);await moveTo(h.x,h.y,800);await drag(0,[12,2.8]);await wait(250);
       h=hPos(1);await moveTo(h.x,h.y,600);await drag(1,[70,.15]);
       await wait(1300); /* let the horse run on the new curve */
