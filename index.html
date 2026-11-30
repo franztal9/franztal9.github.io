@@ -6,6 +6,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@100..900&family=Geist+Mono:wght@400&display=swap">
 <style>
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%} /* iOS Safari: never inflate text (it blew up the ASCII horse) */
 @font-face{font-family:"Geist Mono";font-style:italic;font-weight:100 900;font-display:swap;src:url(media/fonts/GeistMono-Italic-VF.woff2) format("woff2")}
 @font-face{font-family:"Geist";font-style:italic;font-weight:100 900;font-display:swap;src:url(media/fonts/Geist-Italic-VF.woff2) format("woff2")}
 [hidden]:not([hidden=until-found i]){display:none!important}
@@ -341,7 +342,7 @@ a:hover{color:var(--pink)}
 /* home right: ASCII gallop + time remap panel */
 .hs-r.ga{position:relative;display:block;overflow:hidden;padding:0}
 .ga-stage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
-.ga-ascii{margin:0;font-family:"Geist Mono",var(--f-mono);color:var(--pink);white-space:pre;line-height:1.05;letter-spacing:0;user-select:none;font-style:normal}
+.ga-ascii{-webkit-text-size-adjust:100%;text-size-adjust:100%;transform-origin:50% 50%;margin:0;font-family:"Geist Mono",var(--f-mono);color:var(--pink);white-space:pre;line-height:1.05;letter-spacing:0;user-select:none;font-style:normal}
 .ga-ascii .k{color:#141416}.ga-ascii .m{color:#8b8b93}.ga-ascii .g{color:#9a9aa2;font-weight:500}
 .ga-panel{position:absolute;left:12px;bottom:12px;width:min(420px,calc(100% - 24px));background:rgba(255,255,255,.92);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:.5px solid var(--line);border-radius:8px;box-shadow:0 8px 30px rgba(0,0,0,.07);font-size:12px;z-index:3}
 .ga-panel.drag{box-shadow:0 14px 40px rgba(0,0,0,.14)}
@@ -497,7 +498,7 @@ body.one .rm.open{max-height:none}
 body.one .rm:not(.open)::after{content:"";position:absolute;left:0;right:0;bottom:0;height:140px;background:linear-gradient(rgba(255,255,255,0),var(--win) 85%);pointer-events:none}
 body.one .rm-btn{display:block;margin:0 auto 22px;padding:9px 18px;border:.5px solid var(--line);border-radius:20px;background:#fff;font-size:14px;font-weight:500;color:var(--ink)}
 body.one .rm-btn:hover{color:var(--pink)}
-.ga-show,#ga-hide{display:none!important} /* 2026-11-30: the speed graph is only ever the minimised bar (no large view) */
+@media (max-width:720px){.ga-show,#ga-hide{display:none!important}} /* phones: the bar only; desktop starts minimised and visitors can open it */
 </style>
 
 <div class="app">
@@ -999,7 +1000,7 @@ function build(){if(!img.complete||!img.naturalWidth)return;
     for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const ci=c-ox;let v;
       if(ci<0){const k=pp(-ci-1);v=ed(P0,BGL,r,k,k)}else if(ci>=ic){const k=pp(ci-ic);v=ed(P0,BGR,r,k,ic-1-k)}else v=P0[r*ic+ci];L[r*cols+c]=v}
     LS.push(L)}A=new Array(M); /* each frame is turned into ASCII the first time it is shown (spreads the work over the first stride) */
-  last=-1;draw()}
+  last=-1;draw();pre.style.transform='';requestAnimationFrame(()=>{const k=Math.min(1,SW/pre.offsetWidth,SH/pre.offsetHeight);pre.style.transform=k<.99?`scale(${k.toFixed(4)})`:''})}
 img.onload=build;document.fonts&&document.fonts.ready.then(build);let lw=0,lh2=0;new ResizeObserver(()=>{const st=$('#stage');if(Math.abs(st.clientWidth-lw)<2&&Math.abs(st.clientHeight-lh2)<2)return;lw=st.clientWidth;lh2=st.clientHeight;clearTimeout(build._t);build._t=setTimeout(build,150)}).observe($('#stage'));
 /* ---------- playback ---------- */
 let U=0,lt=0,last=-1;
@@ -1101,7 +1102,7 @@ changed();
       await slide(25,900);await wait(1000);await slide(200,1000);await wait(800);await slide(100,600);await wait(350);
       cur.classList.remove('on');await wait(350)}catch(e){}
     demoOn=false;['pointerdown','wheel','keydown'].forEach(t=>removeEventListener(t,stopDemo,true));cur.classList.remove('on','down')}
-  return{start(){if(run)return;run=true;if(!img.src)img.src='media/home/gallop64.jpg';lt=0;raf=requestAnimationFrame(loop);setTimeout(demo,1800)},stop(){stopDemo();run=false;cancelAnimationFrame(raf)}};
+  return{start(){if(run)return;run=true;if(!img.src)img.src='media/home/gallop64.jpg';lt=0;raf=requestAnimationFrame(loop)} /* demo cursor off (2026-11-30): call demo() to bring it back */,stop(){stopDemo();run=false;cancelAnimationFrame(raf)}};
   })(q('.hs-r'));
   let on=false;
   return{start(){if(on)return;on=true;HB.replay();GA.start()},stop(){on=false;GA.stop()}};
