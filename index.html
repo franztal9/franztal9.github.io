@@ -363,6 +363,11 @@ a:hover{color:var(--pink)}
 /* minimised: a small bar docked at the bottom centre */
 .ga-panel.min{left:50%!important;top:auto!important;right:auto!important;bottom:12px!important;width:auto;transform:translateX(-50%)}
 .ga-panel.min .ga-ph,.ga-panel.min .ga-body,.ga-panel.min #ga-ctr{display:none}
+/* first-visit demo cursor: shows that the speed graph handles and presets can be played with */
+.ga-cur{position:absolute;left:0;top:0;width:38px;height:38px;pointer-events:none;z-index:6;opacity:0;transition:opacity .3s;will-change:transform}
+.ga-cur.on{opacity:1}
+.ga-cur svg{display:block;width:100%;height:100%;transform-origin:8px 6px;transition:transform .12s;filter:drop-shadow(0 4px 8px rgba(0,0,0,.28))}
+.ga-cur.down svg{transform:scale(.82)}
 .ga-panel.min .ga-show{display:grid}
 .ga-panel.min .ga-row{flex-wrap:nowrap;padding:6px 8px}
 @media (max-width:720px){.hs-r.ga{min-height:62vh}.ga-panel.min .ga-r span{display:none}.ga-panel.min .ga-r input{width:64px}.ga-panel.min .seg button{padding:3px 6px}.ga-panel.min{max-width:calc(100% - 16px)}}
@@ -1024,7 +1029,38 @@ changed();
     const mv=ev=>{pn.style.left=clamp(ev.clientX-hr.left-dx,0,hr.width-pr.width)+'px';pn.style.top=clamp(ev.clientY-hr.top-dy,0,hr.height-pr.height)+'px';pn.style.right=pn.style.bottom='auto'};
     const up=()=>{pn.classList.remove('drag');removeEventListener('pointermove',mv);removeEventListener('pointerup',up)};addEventListener('pointermove',mv);addEventListener('pointerup',up)});
   if(MOB.matches)pn.classList.add('min');
-  return{start(){if(run)return;run=true;if(!img.src)img.src='media/home/gallop64.jpg';lt=0;raf=requestAnimationFrame(loop)},stop(){run=false;cancelAnimationFrame(raf)}};
+  /* ---------- first-visit demo (desktop, once per visit): an enlarged orange cursor drags the out handle, then the in
+     handle, lets the horse run on that curve for a moment, then clicks Linear. Any real input stops it and restores Linear. */
+  const cur=document.createElement('div');cur.className='ga-cur';cur.setAttribute('aria-hidden','true');
+  cur.innerHTML='<svg viewBox="0 0 28 28"><path d="M5 3l17 9.5-7.4 1.6 4.3 7.9-3.4 1.8-4.3-7.9L5.6 21z" fill="#F48020" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+  gh.appendChild(cur);
+  let demoOn=false,cx=0,cy=0;
+  const putC=(x,y)=>{cx=x;cy=y;cur.style.transform=`translate(${(x-8).toFixed(1)}px,${(y-6).toFixed(1)}px)`};
+  const rel=el=>{const a=gh.getBoundingClientRect(),b=el.getBoundingClientRect();return{x:b.left-a.left,y:b.top-a.top,w:b.width,h:b.height}};
+  const hPos=w=>{const c=B(),r=rel(g);return w===0?{x:r.x+geo.X(c.o),y:r.y+geo.Y(S.v0)}:{x:r.x+geo.X(1-c.i),y:r.y+geo.Y(S.v1)}};
+  const io=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+  const tw=(ms,f)=>new Promise((res,rej)=>{const t0=performance.now();const st=now=>{if(!demoOn)return rej('stop');const t=Math.min(1,(now-t0)/ms);f(io(t),t);t<1?requestAnimationFrame(st):res()};requestAnimationFrame(st)});
+  const wait=ms=>tw(ms,()=>{});
+  const moveTo=(tx,ty,ms=650)=>{const x0=cx,y0=cy;return tw(ms,e=>putC(x0+(tx-x0)*e,y0+(ty-y0)*e))};
+  const drag=(w,to,ms=1000)=>{const k=w===0?['o','v0']:['i','v1'],a0=S[k[0]],b0=S[k[1]];frozen=3.5;cur.classList.add('down');
+    return tw(ms,e=>{S[k[0]]=a0+(to[0]-a0)*e;S[k[1]]=b0+(to[1]-b0)*e;changed(false);const h=hPos(w);putC(h.x,h.y)}).then(()=>{frozen=null;cur.classList.remove('down');changed()})};
+  const click=async el=>{const r=rel(el);await moveTo(r.x+r.w*.5,r.y+r.h*.6,700);cur.classList.add('down');await wait(140);el.click();cur.classList.remove('down');await wait(120)};
+  function stopDemo(){if(!demoOn)return;demoOn=false;frozen=null;cur.classList.remove('on','down');Object.assign(S,PR.lin);changed();
+    ['pointerdown','wheel','keydown'].forEach(t=>removeEventListener(t,stopDemo,true))}
+  async function demo(tries=0){
+    let seen=false;try{seen=sessionStorage.getItem('gaDemo')==='1'}catch(e){}
+    if(seen||demoOn||!run||MOB.matches||pn.classList.contains('min')||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    if(LS.length!==M||!geo){if(tries<20)setTimeout(()=>demo(tries+1),300);return}
+    try{sessionStorage.setItem('gaDemo','1')}catch(e){}
+    demoOn=true;['pointerdown','wheel','keydown'].forEach(t=>addEventListener(t,stopDemo,true));
+    try{const pr=rel(pn);putC(pr.x-70,pr.y+pr.h*.35);cur.classList.add('on');
+      let h=hPos(0);await moveTo(h.x,h.y,800);await drag(0,[12,2.8]);await wait(250);
+      h=hPos(1);await moveTo(h.x,h.y,600);await drag(1,[70,.15]);
+      await wait(1300); /* let the horse run on the new curve */
+      await click(gh.querySelector('[data-pr="lin"]'));await wait(450);
+      cur.classList.remove('on');await wait(350)}catch(e){}
+    demoOn=false;['pointerdown','wheel','keydown'].forEach(t=>removeEventListener(t,stopDemo,true));cur.classList.remove('on','down')}
+  return{start(){if(run)return;run=true;if(!img.src)img.src='media/home/gallop64.jpg';lt=0;raf=requestAnimationFrame(loop);setTimeout(demo,1800)},stop(){stopDemo();run=false;cancelAnimationFrame(raf)}};
   })(q('.hs-r'));
   let on=false;
   return{start(){if(on)return;on=true;HB.replay();GA.start()},stop(){on=false;GA.stop()}};
