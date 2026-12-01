@@ -465,6 +465,7 @@ a:hover{color:var(--pink)}
   .sb .note,.sb .clock{display:none}
 }
 @media (prefers-reduced-motion:reduce){.tab,.tab svg{transition:none}}
+.lkmail{color:var(--pink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px}.lkmail:hover{color:var(--ink)}
 /* desktop scale-up (2026-11-30): nav, footer and the time-remap panel ~15% larger */
 @media (min-width:721px){
 .tb{min-height:54px}
@@ -563,7 +564,7 @@ body.one .rm-btn:hover{color:var(--pink)}
   <form class="lk" id="lkForm">
     <div class="thumb locked" id="lkThumb"></div>
     <h3 id="lkName"></h3>
-    <p class="mono">This film was never released. Enter the password to view it.</p>
+    <p class="mono">This project was never released. <a class="lkmail" href="mailto:franztal9@gmail.com?subject=Password%20for%20LifeVault%20Emotional">Reach out</a> and I'll send you the password.</p>
     <div class="pw"><input id="lkPass" type="password" autocomplete="off" aria-label="Password" placeholder="Password"><button type="button" class="pw-eye" id="lkEye" aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/></svg></button></div>
     <div class="err mono" id="lkErr"></div>
     <div class="btns"><button type="button" data-close="wLock">Cancel</button><button class="pri" type="submit">Open</button></div>
@@ -765,7 +766,7 @@ function setPrev(i){const p=P[i];const pv=$('#pv');pv.className='thumb'+(p.lock&
 
 function tryOpen(i){
   const p=P[i];
-  if(p.lock&&!unlocked.has(i)){pending=i;$('#lkThumb').innerHTML=loop(p.h);$('#lkName').textContent=p.n;$('#lkPass').value='';$('#lkPass').type='password';$('#lkEye').setAttribute('aria-pressed','false');$('#lkEye').setAttribute('aria-label','Show password');$('#lkErr').textContent='';open('wLock');setTimeout(()=>$('#lkPass').focus(),30);return}
+  if(p.lock&&!unlocked.has(i)){pending=i;$('#lkThumb').innerHTML=p.thumb?thumbHTML(p):loop(p.h);$('#lkName').textContent=p.n;$('#lkPass').value='';$('#lkPass').type='password';$('#lkEye').setAttribute('aria-pressed','false');$('#lkEye').setAttribute('aria-label','Show password');$('#lkErr').textContent='';open('wLock');setTimeout(()=>$('#lkPass').focus(),30);return}
   showProject(i);
 }
 async function unlockEnc(p,pw){
